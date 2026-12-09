@@ -7,7 +7,8 @@ Rhino has always supported the SpaceMouse in its viewports, but the Grasshopper 
 | Cursor is over… | SpaceMouse does… |
 |---|---|
 | The **Grasshopper 2** window | Pans the canvas (push left/right/forward/back) and zooms it (pull up / push down) |
-| **Rhino** (anywhere else) | Moves the Rhino viewport exactly as before |
+| **Rhino** (anywhere else in Rhino) | Moves the Rhino viewport exactly as before |
+| Another program | Nothing changes: whichever of the two had the SpaceMouse keeps it |
 
 There's no clicking or mode switching. Just move your cursor.
 
@@ -27,7 +28,7 @@ Tested on Rhino 9.0.26300 (WIP) and 3DxWare 10 with a SpaceMouse Enterprise. Gra
 
 **Option A: Rhino Package Manager** (if published there): type `PackageManager` in Rhino, search **ghspacemouse**, click Install, and restart Rhino.
 
-**Option B: download the package:** grab `ghspacemouse-1.0.0-rh9_0-win.yak` from the [`dist`](dist) folder, drag it onto an open Rhino 9 window, and restart Rhino.
+**Option B: download the package:** grab `ghspacemouse-1.0.1-rh9_0-win.yak` from the [`dist`](dist) folder, drag it onto an open Rhino 9 window, and restart Rhino.
 
 It loads with Rhino and switches on automatically when you open Grasshopper 2.
 
@@ -35,7 +36,7 @@ It loads with Rhino and switches on automatically when you open Grasshopper 2.
 
 - **Turn on or off:** type `GhSpaceMouse` → click **Enabled** to toggle → Enter. Your choice is remembered.
 - **Log:** `GhSpaceMouse` → **OpenLog** opens `%TEMP%\GhSpaceMouse.log`.
-- **Speed, direction, axis inversion:** set these in 3Dconnexion's settings while hovering the canvas. The canvas appears as its own application, **"Grasshopper 2 Canvas"**, separate from Rhino.
+- **Speed, direction, axis inversion:** hover the canvas, then move the cursor straight to 3Dconnexion's settings (3DxSmartUI). The canvas appears there as its own application, **"Grasshopper 2 Canvas"**, separate from Rhino. Passing over a Rhino window on the way switches it back to Rhino, so go direct (or hover the canvas again).
 - **Uninstall:** `PackageManager` → Installed → ghspacemouse → Uninstall.
 
 If something it relies on is missing or has changed, it prints a message on the command line and switches itself off for the session rather than misbehaving.
@@ -59,7 +60,7 @@ This was built to scratch one itch, and it's shared so others can use it. **It i
 The plugin is a client of the 3Dconnexion Navigation Library (`TDxNavLib.dll`, installed with 3DxWare). It presents the Grasshopper 2 canvas as a flat, non-rotating orthographic view.
 
 - When the cursor enters the Grasshopper 2 window, the plugin connects and takes navigation focus.
-- When the cursor leaves, it disconnects, and the driver hands control back to Rhino's own 3Dconnexion plugin.
+- When the cursor moves onto another Rhino window, it disconnects, and the driver hands control back to Rhino's own 3Dconnexion plugin. Over other programs it stays as it was, so 3DxSmartUI keeps showing the canvas profile.
 - The driver zooms a flat view by moving the camera closer, and the plugin converts that into a canvas zoom.
 - All connection handling runs off Rhino's UI thread, so switching never freezes Rhino.
 

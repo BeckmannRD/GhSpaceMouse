@@ -8,12 +8,13 @@ The user-facing overview is in `README.md`. The project is MIT-licensed and not 
 The original author (Windows, Rhino 9, Grasshopper **2**, 3Dconnexion SpaceMouse) wanted:
 
 - Cursor over the GH2 editor window → SpaceMouse pans/zooms the GH2 canvas, and the Rhino viewport does **not** move.
-- Cursor anywhere else → SpaceMouse drives the Rhino viewport exactly as normal (Rhino's own 3Dconnexion plugin).
+- Cursor anywhere else in Rhino → SpaceMouse drives the Rhino viewport exactly as normal (Rhino's own 3Dconnexion plugin).
+- Cursor over another program → no change (added in 1.0.1). Needed so 3DxSmartUI keeps the "Grasshopper 2 Canvas" context: in 1.0.0, moving to 3DxSmartUI closed the connection and its context flipped back to Rhino, so the canvas speed couldn't be set.
 - Hand-off follows the cursor (hover, no click), with no noticeable lag either way.
 - Negligible CPU when idle. Must not crash Rhino.
 - Loads at Rhino startup, can be toggled (persisted), installs on other machines via a `.yak`.
 
-Status at v1.0.0: **all met** and tested by hand on the setup below.
+Status at v1.0.0: **all met** and tested by hand on the setup below. v1.0.1 (2026-12-09): 3DxSmartUI fix tested by hand on the same setup; speed changes on the "Grasshopper 2 Canvas" profile take effect.
 
 ## 2. Environment it was built and tested on (Nov 2026)
 
@@ -37,7 +38,7 @@ Status at v1.0.0: **all met** and tested by hand on the setup below.
   - `GhSpaceMouseCommand` (`GhSpaceMouse`): `Enabled` toggle plus `OpenLog`.
   - `Log`: `%TEMP%\GhSpaceMouse.log`, events only, auto-deleted above 512 KB.
 - `CanvasNavigator.cs`: the core. It is a 3Dconnexion **Navigation Library (navlib) client** that presents the GH2 canvas as a non-rotatable orthographic view. Threads:
-  - **poll** (`System.Threading.Timer`, 15 ms): `GetCursorPos` → `WindowFromPoint` → `GetAncestor(GA_ROOT)` == editor HWND && `IsWindowVisible`. Flips `_focus` and signals the worker. Never touches navlib.
+  - **poll** (`System.Threading.Timer`, 15 ms): `GetCursorPos` → `WindowFromPoint` → `GetAncestor(GA_ROOT)`. Root == editor HWND (and visible) → focus on. Root belongs to Rhino's own process (`GetWindowThreadProcessId` == our pid) → focus off. Root belongs to another process → leave `_focus` unchanged (sticky). Editor hidden → off. Flips `_focus` and signals the worker. Never touches navlib.
   - **worker** (dedicated thread): the **only** place `NlCreate`/`NlClose`/`NlWriteValue` run. Converges on `_focus`: open (create, then write `active=true`, `focus=true`) or close.
   - **navlib** callbacks (`bMultiThreaded=true`): `Get`/`Set` only touch cached state under `_lk`. `Set` ignores motion when `!_focus`.
   - **UI**: `Flush` (queued via `Application.Instance.AsyncInvoke`, at most one pending) applies state to the canvas. A 50 ms `UITimer` resyncs from the canvas when no navlib set has happened for 250 ms, which follows manual mouse panning and rebases the zoom.
@@ -79,6 +80,7 @@ Status at v1.0.0: **all met** and tested by hand on the setup below.
   2. references the TPA `System*`/netstandard/mscorlib/Microsoft.Win32* plus RhinoCommon (netcore path) and Eto,
   3. emits `%TEMP%\GhSpaceMouse_dist\GhSpaceMouse.rhp` (about 22 KB), copies `manifest.yml`, runs `Yak.exe build --platform win`,
   4. copies `ghspacemouse-<ver>-rh9_0-win.yak` to `dist\` (next to `source\`), deleting old versions.
+- Compile check without Rhino (optional): with a .NET 10 SDK, a throwaway `net10.0` class-library project that includes `source\*.cs` (excluding Build.cs) and references `RhinoCommon.dll` and `Eto.dll` copied from `Rhino 9\System` builds cleanly. That catches compile errors before running Build.cs in Rhino, whose own errors carry no detail. The `.yak` still has to come from Build.cs (Yak.exe is Windows-only).
 - Version bump: change `AssemblyVersion`/`AssemblyFileVersion`/`AssemblyInformationalVersion` in `GhSpaceMousePlugIn.cs` **and** `version:` in `manifest.yml`.
 - Plugin GUID `6b1f6c9e-4f0d-4f0c-9a7e-2d6b9a1c3e51` and command GUID `0f3d6a52-8d7c-4b8e-9a3e-5c1f2b7d4e90`. **Never change these**, or Rhino will treat it as a different plugin and lose its settings.
 - Quirks of Rhino's `run_csharp`/script runner (as of this build):
@@ -103,6 +105,7 @@ Status at v1.0.0: **all met** and tested by hand on the setup below.
 1. Hover GH2 and pan/zoom for about 5 s. It should be smooth, zoom should work, and speed should be steady.
 2. Hover Rhino and navigate. The viewport should move and the canvas should stay still.
 3. Toggle back and forth several times, quickly.
+3a. Hover GH2, then move straight to 3DxSmartUI. Its context should stay "Grasshopper 2 Canvas" (no `leave` in the log). Change the speed there, go back to GH2 and check it took. Then hover Rhino and confirm SmartUI shows Rhino.
 4. Check `%TEMP%\GhSpaceMouse.log`: you should see matched `enter: connected` / `leave: disconnected` lines, with "ms after cursor moved".
 5. `GhSpaceMouse` → Enabled Off. The SpaceMouse should only move Rhino. Turn it back On.
 6. Close and reopen the GH2 editor. It should re-attach within about 1 s.

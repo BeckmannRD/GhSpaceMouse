@@ -1,8 +1,9 @@
 // CanvasNavigator.cs
 // Makes the Grasshopper 2 canvas a 2D "view" for the 3Dconnexion Navigation Library (TDxNavLib.dll, part of 3DxWare).
 // While the cursor is over the Grasshopper 2 editor window we hold a navlib connection, so the driver sends
-// motion to the canvas instead of the Rhino viewport. When the cursor leaves we close the connection and the
-// driver falls back to Rhino's own 3Dconnexion plugin (3dxRhino.9.rhp).
+// motion to the canvas instead of the Rhino viewport. When the cursor moves onto another Rhino window we close
+// the connection and the driver falls back to Rhino's own 3Dconnexion plugin (3dxRhino.9.rhp). Over windows of
+// other programs (3DxSmartUI, desktop, browser) the state is left as it was, so the canvas profile stays editable.
 //
 // Threads:
 //   poll thread   - reads the cursor every 15 ms, flips _focus, wakes the worker. Never touches navlib.
@@ -33,6 +34,8 @@ namespace GhSpaceMouse
     [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);
     [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    static readonly uint OwnPid = (uint)Environment.ProcessId;
 
     // navlib value_t type tags (verified with NlGetType on 3DxWare 10, TDxNavLib 0.9.24354)
     const int T_BOOL = 1, T_POINT = 5, T_MATRIX = 7, T_BOX = 11;
@@ -131,8 +134,23 @@ namespace GhSpaceMouse
       try
       {
         if (_disposed) return;
-        GetCursorPos(out POINT p);
-        bool over = GetAncestor(WindowFromPoint(p), 2 /*GA_ROOT*/) == _editorHwnd && IsWindowVisible(_editorHwnd);
+        bool over;
+        if (!IsWindowVisible(_editorHwnd)) over = false;
+        else
+        {
+          GetCursorPos(out POINT p);
+          var root = GetAncestor(WindowFromPoint(p), 2 /*GA_ROOT*/);
+          if (root == _editorHwnd) over = true;
+          else
+          {
+            // Sticky hand-off: only another Rhino window takes focus back. Over any other program
+            // (3DxSmartUI, the desktop, a browser) keep the current state, so the driver's settings
+            // panel still shows the "Grasshopper 2 Canvas" profile after you leave the canvas for it.
+            GetWindowThreadProcessId(root, out uint pid);
+            if (root == IntPtr.Zero || pid != OwnPid) return;
+            over = false;
+          }
+        }
         if (over != _focus) { _focus = over; _changedAt = Now; _wake.Set(); }
       }
       catch { }

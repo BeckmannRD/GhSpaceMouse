@@ -18,9 +18,9 @@ using Rhino.PlugIns;
 [assembly: AssemblyDescription("Navigate the Grasshopper 2 canvas with a 3Dconnexion SpaceMouse")]
 [assembly: AssemblyCompany("BeckmannRD")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 BeckmannRD. MIT License.")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyInformationalVersion("1.0.1")]
 [assembly: PlugInDescription(DescriptionType.Organization, "BeckmannRD")]
 [assembly: PlugInDescription(DescriptionType.WebSite, "https://github.com/BeckmannRD/GhSpaceMouse")]
 
